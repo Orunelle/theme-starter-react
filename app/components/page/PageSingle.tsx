@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
+  RichText,
+  type BlogPost,
+  type BlogPostPage,
+  type StorePage,
   useStorefront,
   useThemeRuntime,
   type RoutePageData,
@@ -14,8 +18,12 @@ import { Icon } from "../icons";
 
 export function PageSingle({
   data,
+  slug: forced,
+  story,
 }: {
   data: Extract<RoutePageData, { kind: "content" }>;
+  slug?: string;
+  story?: string;
 }) {
   const { locale, commerce } = useStorefront(),
     { products } = useThemeRuntime(),
@@ -23,7 +31,7 @@ export function PageSingle({
     href = useHref(),
     ar = locale === "ar",
     { pathname, searchStr } = useLocation();
-  const slug = pathname.split("/").filter(Boolean).at(-1) ?? "",
+  const slug = forced ?? pathname.split("/").filter(Boolean).at(-1) ?? "",
     query = new URLSearchParams(searchStr);
   const [look, setLook] = useState<number | null>(null),
     [filter, setFilter] = useState("all");
@@ -131,7 +139,9 @@ export function PageSingle({
       </section>
     );
   if (slug === "journal" || slug === "blog") {
-    const selected = STORIES.find((s) => s.slug === query.get("story"));
+    const selected = STORIES.find(
+      (s) => s.slug === (story ?? query.get("story")),
+    );
     return selected ? (
       <article className="mp-journal-article">
         <header>
@@ -151,7 +161,7 @@ export function PageSingle({
               ? "اكتشف المجموعة وابدأ بالأساسيات التي تستطيع تنسيقها بطرق متعددة."
               : "Explore the collection and start with versatile pieces you can wear in different ways."}
           </p>
-          <Link className="mp-underlink" to={href("/pages/journal")}>
+          <Link className="mp-underlink" to={href("/blog")}>
             {ar ? "العودة إلى المجلة" : "Back to the journal"}
           </Link>
         </div>
@@ -169,7 +179,7 @@ export function PageSingle({
         <div className="mp-journal-grid">
           {STORIES.map((s) => (
             <Link
-              to={href("/pages/journal?story=" + s.slug)}
+              to={href("/blog/" + s.slug)}
               key={s.slug}
               className="mp-journal-card"
             >
@@ -305,6 +315,203 @@ export function PageSingle({
           </Link>
         </>
       )}
+    </article>
+  );
+}
+
+function useDate() {
+  const { locale } = useStorefront();
+  const format = new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-EG-u-nu-arab" : "en-GB",
+    { dateStyle: "long" },
+  );
+  return (iso: string) => {
+    const date = new Date(iso);
+    return iso && !Number.isNaN(date.getTime()) ? format.format(date) : "";
+  };
+}
+
+/** A page the merchant wrote in the console. */
+export function StorePageView({ page }: { page: StorePage }) {
+  const { locale } = useStorefront();
+  const ar = locale === "ar";
+  return (
+    <article className="content-page mp-content-page">
+      <h1>{page.title}</h1>
+      {page.body.length ? (
+        <RichText document={page.body} className="mp-rich" />
+      ) : (
+        <p>
+          {ar
+            ? "سيضيف المتجر تفاصيل هذه الصفحة قريبًا."
+            : "The store will add the details of this page soon."}
+        </p>
+      )}
+    </article>
+  );
+}
+
+export function BlogIndex({
+  posts,
+  tags,
+  tag,
+}: {
+  posts: BlogPostPage;
+  tags: { tag: string; count: number }[];
+  tag: string;
+}) {
+  const { locale } = useStorefront();
+  const ar = locale === "ar",
+    date = useDate();
+  return (
+    <section className="mp-store-blog">
+      <header className="mp-page-title">
+        <h1>{tag ? `#${tag}` : ar ? "المدونة" : "Journal"}</h1>
+        {(tags.length > 0 || tag) && (
+          <nav
+            className="mp-store-blog__tags"
+            aria-label={ar ? "الوسوم" : "Tags"}
+          >
+            <Link
+              to="/$locale/blog"
+              params={{ locale }}
+              search={{}}
+              className="mp-underlink"
+              data-active={!tag || undefined}
+            >
+              {ar ? "الكل" : "All"}
+            </Link>
+            {tags.map((t) => (
+              <Link
+                key={t.tag}
+                to="/$locale/blog"
+                params={{ locale }}
+                search={{ tag: t.tag }}
+                className="mp-underlink"
+                data-active={tag === t.tag || undefined}
+              >
+                {t.tag}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+      {posts.items.length ? (
+        <ul className="mp-journal-grid mp-store-blog-grid" role="list">
+          {posts.items.map((post) => (
+            <li key={post.handle}>
+              <Link
+                to="/$locale/blog/$handle"
+                params={{ locale, handle: post.handle }}
+                className="mp-journal-card"
+              >
+                <span className="mp-store-blog__media">
+                  {post.cover ? (
+                    <img
+                      src={post.cover}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span className="mp-blog-placeholder" />
+                  )}
+                </span>
+                <div className="mp-store-blog__meta">
+                  {post.tags[0] ? <span>{post.tags[0]}</span> : null}
+                  <time dateTime={post.publishedAt}>
+                    {date(post.publishedAt)}
+                  </time>
+                </div>
+                <h2>{post.title}</h2>
+                {post.excerpt ? (
+                  <span className="mp-store-blog__excerpt">{post.excerpt}</span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mp-store-blog__empty">
+          {ar ? "لا توجد مقالات بعد." : "No posts yet."}
+        </p>
+      )}
+      {posts.pages > 1 && (
+        <nav
+          className="mp-store-blog__pager"
+          aria-label={ar ? "الصفحات" : "Pages"}
+        >
+          {posts.page > 1 && (
+            <Link
+              className="mp-underlink"
+              to="/$locale/blog"
+              params={{ locale }}
+              search={{ page: posts.page - 1, ...(tag ? { tag } : {}) }}
+            >
+              {ar ? "الأحدث" : "Newer"}
+            </Link>
+          )}
+          {posts.page < posts.pages && (
+            <Link
+              className="mp-underlink"
+              to="/$locale/blog"
+              params={{ locale }}
+              search={{ page: posts.page + 1, ...(tag ? { tag } : {}) }}
+            >
+              {ar ? "الأقدم" : "Older"}
+            </Link>
+          )}
+        </nav>
+      )}
+    </section>
+  );
+}
+
+export function BlogPostView({ post }: { post: BlogPost }) {
+  const { locale } = useStorefront();
+  const ar = locale === "ar",
+    date = useDate();
+  return (
+    <article className="mp-journal-article mp-store-post">
+      <header>
+        <Link
+          className="mp-underlink"
+          to="/$locale/blog"
+          params={{ locale }}
+          search={{}}
+        >
+          {ar ? "كل المقالات" : "All posts"}
+        </Link>
+        <h1>{post.title}</h1>
+        <p className="mp-store-post__meta">
+          <time dateTime={post.publishedAt}>{date(post.publishedAt)}</time>
+          {post.author ? <span>{post.author}</span> : null}
+        </p>
+      </header>
+      {post.cover ? (
+        <figure className="mp-store-post__cover">
+          <img src={post.cover} alt="" decoding="async" />
+        </figure>
+      ) : null}
+      <RichText document={post.body} className="mp-rich" />
+      {post.tags.length ? (
+        <nav
+          aria-label={ar ? "الوسوم" : "Tags"}
+          className="mp-store-post__tags"
+        >
+          {post.tags.map((t) => (
+            <Link
+              key={t}
+              to="/$locale/blog"
+              params={{ locale }}
+              search={{ tag: t }}
+              className="mp-underlink"
+            >
+              {t}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
     </article>
   );
 }

@@ -14,6 +14,7 @@ export const Route = createFileRoute("/$locale/$")({
       "legal/privacy": "pages/privacy",
       "legal/terms": "pages/terms",
       drops: "collections",
+      blogs: "blog",
     };
     const target =
       aliases[path] ??

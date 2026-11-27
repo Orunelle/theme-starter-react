@@ -21,7 +21,7 @@ import { PageSingle } from "./components/page/PageSingle";
 import { AccountPage } from "./components/account/AccountPage";
 import { CartPage } from "./components/cart/CartPage";
 import { NavigationLink } from "./components/layout/NavigationLink";
-import { FooterColumn } from "./components/layout/FooterColumn";
+import { FooterColumn } from "./components/layout/NavigationLink";
 import {
   MetropolitanBuyButtons,
   MetropolitanDescription,

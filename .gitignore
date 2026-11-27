@@ -17,3 +17,5 @@ app/routeTree.gen.ts
 .DS_Store
 .idea/
 .vscode/
+
+.impeccable/review/

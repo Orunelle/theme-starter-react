@@ -19,7 +19,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       const path = last?.pathname ?? "/";
       const publicPage =
         last?.status === "success" &&
-        /^\/(en|ar)(\/?$|\/(products|categories|collections|pages)(\/[^/]+)?\/?$)/.test(
+        /^\/(en|ar)(\/?$|\/(products|categories|collections|pages|blog)(\/[^/]+)?\/?$)/.test(
           path,
         );
       return {

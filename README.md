@@ -32,7 +32,7 @@ sample catalog and a browser-local demo bag. It cannot create orders or take
 payments. Installed stores use their real Orunelle catalog, stock, cart,
 customers and checkout.
 
-The Orunelle SDK packages (`@orunelle/theme-*`) install from npm. All five share one version, pinned exactly in `package.json`. Keep them on the same version when you upgrade.
+The Orunelle SDK packages (`@orunelle/theme-*`) install from npm. All four direct dependencies share one version, pinned exactly in `package.json`. Keep them on the same version when you upgrade.
 
 ## Included
 
@@ -71,3 +71,33 @@ pnpm exec orunelle-theme submit
 Use a fresh output directory for each managed build. Upload creates an author
 release; platform approval, runtime admission and merchant publication are
 separate steps.
+
+## Store content (theme kit 2.0.0-alpha.15)
+
+The four direct `@orunelle/theme-*` dependencies are pinned to
+`2.0.0-alpha.15` from npm's `alpha` channel; the runtime brings in the matching
+editor package. Update them together and commit `pnpm-lock.yaml`.
+
+- Published custom pages render at `/en/pages/:handle` and `/ar/pages/:handle`
+  using the SDK's rich-text renderer, including headings, lists, quotes,
+  inline formatting, links and images. Merchant titles and SEO metadata take
+  precedence over the theme's sample presentations, including `about-us`.
+- The journal at `/en/blog` or `/ar/blog` supports tag filters and pagination.
+  Articles live at `/blog/:handle` with translated text, cover, author, date,
+  tags and SEO metadata. The home journal displays the store's latest posts;
+  it stays hidden when the live store has no posts. `/blogs/:handle` redirects
+  to the canonical article URL.
+- Store menus with handles `main-menu` and `footer-menu` replace the default
+  navigation. Nested links, localized destinations, external URLs and contact
+  links retain their store-defined values. Without menus, published custom
+  pages appear in a Store pages group.
+- Local/editor previews keep the sample journal and information pages. As in
+  Sukna, sample information pages remain available in a live store until it
+  publishes its own pages. Once it does, missing pages return 404. API errors
+  display the store error state instead of substituting sample page content.
+  Old `/pages/journal` links redirect to `/blog` in live stores unless the
+  merchant publishes a custom page with that handle.
+
+After `pnpm build`, `node tests/store-content-browser.cjs` checks these flows
+against a local fixture API in English/Arabic at desktop/mobile sizes. It
+requires Playwright (the platform workspace installation is detected locally).

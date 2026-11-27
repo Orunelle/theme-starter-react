@@ -6,6 +6,8 @@ import { useGlobal, useHref } from "../../hooks/useThemeSettings";
 import { Icon } from "../icons";
 import { LanguageLink } from "./LanguageLink";
 import { useCart } from "../cart/CartProvider";
+import { pageLinkAvailable, useStoreContent } from "../../lib/publicPage";
+import { StoreMenuLinks } from "./NavigationLink";
 
 export function Header() {
   const { locale, store } = useStorefront(),
@@ -15,6 +17,7 @@ export function Header() {
     cart = useCart();
   const ar = locale === "ar",
     home = /^\/(en|ar)\/?$/.test(location.pathname);
+  const { mainMenu, pages } = useStoreContent();
   const [panel, setPanel] = useState<"menu" | "search" | null>(null),
     [scrolled, setScrolled] = useState(false),
     [dark, setDark] = useState(false);
@@ -181,22 +184,44 @@ export function Header() {
             className="mp-side-navigation"
             aria-label={ar ? "التنقل الرئيسي" : "Main navigation"}
           >
-            <ThemeComposition scope="group" name="header" />
-            <details>
-              <summary>{ar ? "عن العلامة" : "Company"}</summary>
-              <Link to={href("/pages/about-us")}>
-                {ar ? "من نحن" : "About us"}
-              </Link>
-              <Link to={href("/pages/journal")}>
-                {ar ? "المجلة" : "Journal"}
-              </Link>
-              <Link to={href("/pages/custom-care")}>
-                {ar ? "خدمة العملاء" : "Customer care"}
-              </Link>
-              <Link to={href("/pages/our-stores")}>
-                {ar ? "متاجرنا" : "Our stores"}
-              </Link>
-            </details>
+            {mainMenu ? (
+              <StoreMenuLinks items={mainMenu.items} />
+            ) : (
+              <>
+                <ThemeComposition scope="group" name="header" />
+                <details>
+                  <summary>{ar ? "عن العلامة" : "Company"}</summary>
+                  {[
+                    ["/pages/about-us", ar ? "من نحن" : "About us"],
+                    ["/blog", ar ? "المجلة" : "Journal"],
+                    [
+                      "/pages/custom-care",
+                      ar ? "خدمة العملاء" : "Customer care",
+                    ],
+                    ["/pages/our-stores", ar ? "متاجرنا" : "Our stores"],
+                  ]
+                    .filter(([url]) => pageLinkAvailable(pages, url!))
+                    .map(([url, label]) => (
+                      <Link key={url} to={href(url!)}>
+                        {label}
+                      </Link>
+                    ))}
+                </details>
+                {pages?.length ? (
+                  <details>
+                    <summary>{ar ? "صفحات المتجر" : "Store pages"}</summary>
+                    {pages.map((page) => (
+                      <Link
+                        key={page.handle}
+                        to={href(`/pages/${page.handle}`)}
+                      >
+                        {page.title}
+                      </Link>
+                    ))}
+                  </details>
+                ) : null}
+              </>
+            )}
             <LanguageLink />
           </nav>
         ) : null}

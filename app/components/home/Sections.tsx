@@ -13,6 +13,7 @@ import { Icon } from "../icons";
 import { LOOKS, STORIES, media } from "../../lib/editorial";
 import { demoItems as samples } from "../../lib/demo-data";
 import { responsiveImage } from "../../lib/responsiveImage";
+import { useStoreContent } from "../../lib/publicPage";
 
 function sectionColors(settings: ThemeNodeProps["settings"]) {
   return {
@@ -333,8 +334,28 @@ export function Story({ id, settings }: ThemeNodeProps) {
   );
 }
 export function Journal({ id, settings }: ThemeNodeProps) {
-  const { locale } = useStorefront(),
+  const { locale, commerce } = useStorefront(),
     href = useHref();
+  const { posts } = useStoreContent();
+  if (commerce === "api" && !posts?.items.length) return null;
+  const stories =
+    commerce === "api"
+      ? (posts?.items ?? []).map((post) => ({
+          slug: post.handle,
+          title: post.title,
+          summary: post.excerpt,
+          image: post.cover,
+          href: `/blog/${post.handle}`,
+          tag: post.tags[0] ?? "",
+        }))
+      : STORIES.slice(0, 4).map((story) => ({
+          ...story,
+          title: story.title[locale],
+          summary: story.summary[locale],
+          image: media(story.image),
+          href: `/blog/${story.slug}`,
+          tag: locale === "ar" ? "إلهام" : "STYLE NOTES",
+        }));
   return (
     <section
       id={`section-${id}`}
@@ -343,17 +364,21 @@ export function Journal({ id, settings }: ThemeNodeProps) {
     >
       <Intro settings={settings} />
       <div className="mp-journal-grid">
-        {STORIES.slice(0, 4).map((story) => (
+        {stories.map((story) => (
           <ThemeLink
-            href={href("/pages/journal?story=" + story.slug)}
+            href={href(story.href)}
             key={story.slug}
             className="mp-journal-card"
           >
-            <Image value={media(story.image)} alt={story.title[locale]} />
+            {story.image ? (
+              <Image value={story.image} alt="" />
+            ) : (
+              <span className="mp-blog-placeholder" />
+            )}
             <div>
-              <span>{locale === "ar" ? "إلهام" : "STYLE NOTES"}</span>
-              <h3>{story.title[locale]}</h3>
-              <p>{story.summary[locale]}</p>
+              {story.tag ? <span>{story.tag}</span> : null}
+              <h3>{story.title}</h3>
+              <p>{story.summary}</p>
             </div>
           </ThemeLink>
         ))}

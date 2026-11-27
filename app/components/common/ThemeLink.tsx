@@ -12,7 +12,7 @@ export function ThemeLink({
   "aria-label"?: string;
   "aria-current"?: "page";
 }) {
-  return href.startsWith("https://") || href.includes("#") ? (
+  return /^(https?:\/\/|mailto:|tel:)/i.test(href) || href.includes("#") ? (
     <a href={href} {...props}>
       {children}
     </a>

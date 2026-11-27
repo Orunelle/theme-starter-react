@@ -4,6 +4,8 @@ import { useStorefront, ThemeComposition } from "@orunelle/theme-sdk";
 import { useGlobal, useHref, useText } from "../../hooks/useThemeSettings";
 import { LanguageLink } from "./LanguageLink";
 import { Icon } from "../icons";
+import { pageLinkAvailable, useStoreContent } from "../../lib/publicPage";
+import { StoreFooterMenu } from "./NavigationLink";
 
 export function Footer() {
   const { locale, commerce, store } = useStorefront(),
@@ -13,6 +15,7 @@ export function Footer() {
     ar = locale === "ar";
   const [notice, setNotice] = useState(""),
     [pending, setPending] = useState(false);
+  const { footerMenu, pages } = useStoreContent();
   const email = String(settings["contact-email"] ?? ""),
     phone = String(settings["contact-phone"] ?? ""),
     endpoint = String(settings["newsletter-url"] ?? "");
@@ -69,7 +72,7 @@ export function Footer() {
       links: [
         ["About Us", "من نحن", "/pages/about-us"],
         ["Our Stores", "متاجرنا", "/pages/our-stores"],
-        ["Journal", "المجلة", "/pages/journal"],
+        ["Journal", "المجلة", "/blog"],
         ["Customer Care", "خدمة العملاء", "/pages/custom-care"],
       ],
     },
@@ -122,16 +125,32 @@ export function Footer() {
             <p role="status">{notice}</p>
           </form>
         </div>
-        {groups.map((g) => (
-          <div className="mp-footer-column" key={g.title}>
-            <h2>{g.title}</h2>
-            {g.links.map(([en, arabic, url]) => (
-              <Link key={url} to={href(url!)}>
-                {ar ? arabic : en}
+        {footerMenu ? (
+          <StoreFooterMenu menu={footerMenu} />
+        ) : (
+          groups.map((g) => (
+            <div className="mp-footer-column" key={g.title}>
+              <h2>{g.title}</h2>
+              {g.links
+                .filter(([, , url]) => pageLinkAvailable(pages, url!))
+                .map(([en, arabic, url]) => (
+                  <Link key={url} to={href(url!)}>
+                    {ar ? arabic : en}
+                  </Link>
+                ))}
+            </div>
+          ))
+        )}
+        {!footerMenu && pages?.length ? (
+          <div className="mp-footer-column">
+            <h2>{ar ? "صفحات المتجر" : "Store pages"}</h2>
+            {pages.map((page) => (
+              <Link key={page.handle} to={href(`/pages/${page.handle}`)}>
+                {page.title}
               </Link>
             ))}
           </div>
-        ))}
+        ) : null}
         <div className="mp-footer-column">
           <h2>{ar ? "تواصل معنا" : "Contacts"}</h2>
           {email ? (
@@ -150,11 +169,13 @@ export function Footer() {
         </div>
         <div className="mp-footer-column mp-footer-media">
           <h2>{ar ? "اكتشف المزيد" : "Discover"}</h2>
-          <Link to={href("/pages/lookbook")}>
-            {ar ? "دليل الإطلالات" : "Lookbook"}
-            <Icon name="arrow" size={15} />
-          </Link>
-          <Link to={href("/pages/journal")}>
+          {pageLinkAvailable(pages, "/pages/lookbook") ? (
+            <Link to={href("/pages/lookbook")}>
+              {ar ? "دليل الإطلالات" : "Lookbook"}
+              <Icon name="arrow" size={15} />
+            </Link>
+          ) : null}
+          <Link to={href("/blog")}>
             {ar ? "قصصنا" : "Our stories"}
             <Icon name="arrow" size={15} />
           </Link>
