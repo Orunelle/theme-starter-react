@@ -9,6 +9,9 @@ permissions:
   contents: read
 
 jobs:
+  # Clean install, type check, unit tests and builds of a fresh copy, then
+  # preview, cart, checkout and the local editor in a browser against an
+  # in-memory store. See docs/theme-compatibility.md.
   theme:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -19,8 +22,20 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm check:manifest
-      - run: pnpm test
-      - run: pnpm build
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            tools/theme-compat/pnpm-lock.yaml
+      - name: Install the checks
+        working-directory: tools/theme-compat
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm test
+      - name: Check the theme
+        run: node tools/theme-compat/run.mjs --editor --report report.json .
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: theme-compat
+          path: report.json
+          if-no-files-found: ignore
