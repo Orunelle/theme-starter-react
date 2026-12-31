@@ -72,11 +72,15 @@ Use a fresh output directory for each managed build. Upload creates an author
 release; platform approval, runtime admission and merchant publication are
 separate steps.
 
-## Store content (theme kit 2.0.0-alpha.15)
+## SDK version
 
 The four direct `@orunelle/theme-*` dependencies are pinned to
-`2.0.0-alpha.15` from npm's `alpha` channel; the runtime brings in the matching
+`2.0.0-alpha.20` from npm's `alpha` channel; the runtime brings in the matching
 editor package. Update them together and commit `pnpm-lock.yaml`.
+[SDK compatibility](docs/theme-compatibility.md) has the test results, the
+upgrade steps and what this starter does not use yet.
+
+## Store content
 
 - Published custom pages render at `/en/pages/:handle` and `/ar/pages/:handle`
   using the SDK's rich-text renderer, including headings, lists, quotes,
